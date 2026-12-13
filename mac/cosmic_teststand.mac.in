@@ -1,0 +1,46 @@
+# Cosmic-muon run for the VETO-only test stand, driven by an external HEPEvt file.
+# run_teststand_mac.sh fills in @INPUT@, @NEV@, @RATE@ and @OUT@, one macro per chunk.
+#
+# Physics is the same as the "before" tree (added_bottom_veto_with_updated_renesim_2026
+# mac/cosmic.mac.in): scintillation and Cerenkov on, optical photons tracked, no
+# photon thinning. Differences, all on purpose:
+#   - experiment / geo_file point at the test stand
+#   - omit_hadronic_processes is left out: it does nothing (the Shielding physics
+#     list is always fully registered), so keeping it would only suggest otherwise
+#   - trajectories are not stored (nothing here reads them)
+#   - no DAQ processor: only the truth photoelectrons per PMT are wanted, and they
+#     exist in the MC record whether or not a trigger fires
+# Muon processes stay enabled, so omit_muon_processes is NOT set.
+
+/rat/db/set DETECTOR experiment "VETO_ONLY"
+/rat/db/set DETECTOR geo_file "VETO_ONLY/veto_teststand.geo"
+
+/tracking/storeTrajectory 0
+
+/run/initialize
+
+/rat/proc count
+/rat/procset update 500
+
+# One output row per generated muon. With no DAQ every event has zero triggered
+# sub-events, so include_untriggered_events is what writes the row at all; a muon
+# that misses every PMT still gets one (its mcPMTID is simply empty), which the
+# live-time normalisation needs.
+#   mcpdg/mcx/mcy/mcz/mcu/mcv/mcw/mcke : first (= primary) particle
+#   mcPMTID / mcPMTNPE                 : truth photoelectrons per PMT that got any
+/rat/proclast outntuple
+/rat/procset file "@OUT@"
+/rat/procset include_tracking 0
+/rat/procset include_mcparticles 0
+/rat/procset include_pmthits 0
+/rat/procset include_mchits 1
+/rat/procset include_untriggered_events 1
+
+# "external" as the vertex source: positions in the file are used as they stand.
+# @NEV@ is the number of muons in this chunk; the generator calls AbortRun at EOF
+# rather than replaying the file. Rate through the whole generation box in muons/s,
+# as printed by guan_muon_gen.py for the box actually used (do not hardcode it).
+/generator/add external external:poisson:"@INPUT@"
+/generator/rate/set @RATE@
+
+/run/beamOn @NEV@
