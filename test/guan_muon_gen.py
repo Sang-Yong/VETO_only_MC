@@ -197,6 +197,11 @@ def main():
                          "volumes span |x| < 2265 (Type A light guides plus the "
                          "211 mm h7195 bodies), |y| < 975 and -1155 < z < 1168 "
                          "(the palette underneath and the lead roof on top).")
+    ap.add_argument("--center", type=float, nargs=3, default=[0.0, 0.0, 0.0],
+                    metavar=("CX", "CY", "CZ"),
+                    help="centre of that box in mm (default 0 0 0). The "
+                         "VETO-only stand has z = 0 on the floor, so its box "
+                         "is --center 0 0 800 --half 2500 1800 800.")
     ap.add_argument("--up", choices="xyz", default="z",
                     help="which axis points at the sky (default z, as in the "
                          "2026 rene.geo and rene_veto.geo)")
@@ -294,7 +299,8 @@ def main():
         pdg = -13 if rng.random() < frac_plus else 13   # -13 is mu+
         out("1\n")
         out(f"1 {pdg} 0 0 {p*d[0]:.7g} {p*d[1]:.7g} {p*d[2]:.7g} "
-            f"{MU_MASS:.10g} 0 {pos[0]:.6g} {pos[1]:.6g} {pos[2]:.6g} 0 0 0\n")
+            f"{MU_MASS:.10g} 0 {pos[0] + a.center[0]:.6g} {pos[1] + a.center[1]:.6g} "
+            f"{pos[2] + a.center[2]:.6g} 0 0 0\n")
 
 
 if __name__ == "__main__":
