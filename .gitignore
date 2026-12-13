@@ -1,0 +1,6 @@
+.ratshare/
+run/
+*.root
+*.log
+__pycache__/
+.DS_Store

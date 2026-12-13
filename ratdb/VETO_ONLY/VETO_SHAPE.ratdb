@@ -1,0 +1,42 @@
+// RENE VETO panel outlines
+//
+// Lengths taken from Fig. 16 of the RENE TDR (PTEP 2025, 093C03):
+//
+//   |  250 |  550  |        2500        |  550  |  250 |     <- length, mm
+//   |   60 |  60-600|        600        |600-60 |   60 |     <- width,  mm
+//                     thickness 30 mm
+//
+// Total Type A envelope is 4100 mm long, which matches the quoted
+// 4.1 m overall length of the detector system.
+//
+// The tip is 60 mm wide, not the 230 mm that Fig. 16 dimensions. 60 mm is the
+// glass diameter of the h7195 that the guide feeds: rho_edge in PMT.ratdb is
+// 30 mm over the whole tube. At 230 mm the tip was far wider than the tube it
+// couples to, so only about a quarter of the exit face met glass and the rest
+// looked at air. Fig. 16 most likely dimensions the mechanical support rather
+// than the optical contact area.
+//
+// Local frame of these polygons: x = along the panel, y = across it.
+// The solid is extruded along local z (= panel thickness) by genpoly.
+
+// Full Type A outline: scintillator body + both light guides.
+// Vertices are counter-clockwise as G4ExtrudedSolid expects.
+{
+  name: "VP_A_guide_shape",
+  valid_begin: [0, 0],
+  valid_end: [0, 0],
+  x: [ 1250.0, -1250.0, -1800.0, -2050.0, -2050.0, -1800.0, -1250.0,  1250.0,  1800.0,  2050.0,  2050.0,  1800.0, ],
+  y: [  300.0,   300.0,    30.0,    30.0,   -30.0,   -30.0,  -300.0,  -300.0,   -30.0,   -30.0,    30.0,    30.0, ],
+}
+
+// The scintillator footprint, subtracted from the outline above so that the
+// light-guide volume is exactly the two trapezoidal ends. Made 1 mm wider in y
+// than the parent polygon so the cut has no coincident lateral faces; the x
+// extent is exact so the guide starts precisely where the scintillator ends.
+{
+  name: "VP_A_core_shape",
+  valid_begin: [0, 0],
+  valid_end: [0, 0],
+  x: [ 1250.0, -1250.0, -1250.0,  1250.0, ],
+  y: [  301.0,   301.0,  -301.0,  -301.0, ],
+}

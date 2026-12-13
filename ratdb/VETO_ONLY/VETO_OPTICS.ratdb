@@ -1,0 +1,91 @@
+// RENE VETO system optical properties
+//
+// EJ-200 plastic scintillator, values from the Eljen Technology datasheet:
+//   light output          10000 photons/MeV
+//   emission maximum      425 nm
+//   rise time             0.9 ns
+//   decay time            2.1 ns
+//   bulk attenuation      380 cm
+//   refractive index      1.58
+//
+// The emission spectrum below is a digitisation of the datasheet curve
+// (relative intensity, normalised to 1.0 at the 425 nm peak).
+{
+name: "OPTICS",
+index: "ej200",
+valid_begin : [0, 0],
+valid_end : [0, 0],
+LIGHT_YIELD: 10000.0,
+RINDEX_option: "wavelength",
+RINDEX_value1: [200.0, 350.0, 400.0, 425.0, 450.0, 500.0, 600.0, 800.0, ],
+RINDEX_value2: [1.58,  1.58,  1.58,  1.58,  1.58,  1.58,  1.58,  1.58,  ],
+SCINTILLATION_option: "dy_dwavelength",
+SCINTILLATION_value1: [370.0, 380.0, 390.0, 400.0, 405.0, 410.0, 415.0, 420.0, 425.0, 430.0, 435.0, 440.0, 450.0, 460.0, 470.0, 480.0, 490.0, 500.0, 520.0, 540.0, ],
+SCINTILLATION_value2: [0.00,  0.03,  0.16,  0.44,  0.60,  0.75,  0.89,  0.98,  1.00,  0.97,  0.90,  0.80,  0.60,  0.44,  0.32,  0.22,  0.15,  0.10,  0.04,  0.00,  ],
+// Single exponential decay, 2.1 ns (negative value = time constant in ns)
+SCINTWAVEFORM_value1: [-2.1, ],
+SCINTWAVEFORM_value2: [1.0, ],
+SCINT_RISE_TIME: 0.9,
+// Bulk attenuation length 380 cm = 3800 mm across the whole emission band.
+// The emission starts at 380 nm and peaks at 425 nm, and the datasheet quotes
+// 380 cm over that range -- the self-absorption edge sits below the emission,
+// so it is cut off at 370 nm rather than eating into the emission itself.
+ABSLENGTH_option: "wavelength",
+ABSLENGTH_value1: [200.0,  360.0,  370.0,  380.0,  390.0,  400.0,  800.0, ],
+ABSLENGTH_value2: [1.0e-3, 1.0e-3, 500.0,  2000.0, 3500.0, 3800.0, 3800.0, ],
+REEMISSION_PROB_option: "wavelength",
+REEMISSION_PROB_value1: [200.0, 400.0, 800.0, ],
+REEMISSION_PROB_value2: [0.0,   0.0,   0.0,   ],
+SCINTMOD_value1: [1.0, ],
+SCINTMOD_value2: [0.0, ],
+PROPERTY_LIST: ["LIGHT_YIELD", "RINDEX", "SCINTILLATION", "ABSLENGTH", "SCINT_RISE_TIME", "SCINTWAVEFORM", "REEMISSION_PROB", "SCINTMOD", ]
+}
+
+// Tyvek + aluminium foil + black sheet wrapping of the VETO panels.
+//
+// Modelled as a back-painted surface rather than as a dielectric_metal one.
+// That distinction matters: dielectric_metal REPLACES the dielectric boundary
+// and so destroys total internal reflection, which is the dominant light
+// transport mechanism along a 2.5 m bar. With 95% reflectivity and many
+// bounces the losses compound and the collected light actually drops.
+// "polishedbackpainted" keeps TIR at the polished scintillator face -- the
+// panels are surface-polished before wrapping, per the TDR -- and only the
+// light that escapes the critical angle meets the reflector across the thin
+// air gap (RINDEX 1.0), which is what the real wrapping does.
+//
+// The three physical layers are not separate volumes on purpose: at 0.1-0.2 mm
+// each they would add ~90 solids and slow optical tracking badly for no gain.
+// Their combined effect is one reflector that is opaque from outside.
+//
+// The reflection is specular (SPECULARSPIKECONSTANT = 1). That follows the
+// aluminium foil layer, and it matters a lot: a Lambertian reflector
+// randomises the direction at every bounce, so a photon needs O(100) bounces
+// to cross a 2.5 m bar and even 0.97 reflectivity leaves almost nothing
+// (0.97^100 = 0.05). Measured here: diffuse gave 2-6 PE per muon and missed
+// events entirely, specular keeps the guiding angle and the light survives.
+{
+name: "OPTICS",
+index: "tyvek_wrap",
+valid_begin : [0, 0],
+valid_end : [0, 0],
+surface: 1,
+model: "unified",
+finish: "polishedbackpainted",
+type: "dielectric_dielectric",
+REFLECTIVITY_option: "wavelength",
+REFLECTIVITY_value1: [60.0, 800.0, ],
+REFLECTIVITY_value2: [0.97, 0.97, ],
+RINDEX_option: "wavelength",
+RINDEX_value1: [60.0, 800.0, ],
+RINDEX_value2: [1.0, 1.0, ],
+SPECULARLOBECONSTANT_option: "wavelength",
+SPECULARLOBECONSTANT_value1: [60.0, 800.0, ],
+SPECULARLOBECONSTANT_value2: [0.0, 0.0, ],
+SPECULARSPIKECONSTANT_option: "wavelength",
+SPECULARSPIKECONSTANT_value1: [60.0, 800.0, ],
+SPECULARSPIKECONSTANT_value2: [1.0, 1.0, ],
+BACKSCATTERCONSTANT_option: "wavelength",
+BACKSCATTERCONSTANT_value1: [60.0, 800.0, ],
+BACKSCATTERCONSTANT_value2: [0.0, 0.0, ],
+PROPERTY_LIST: ["REFLECTIVITY", "RINDEX", "SPECULARLOBECONSTANT", "SPECULARSPIKECONSTANT", "BACKSCATTERCONSTANT", ]
+}
