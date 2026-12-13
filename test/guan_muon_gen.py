@@ -25,9 +25,13 @@ Three parametrisations of the sea-level muon flux are available:
            E >> 100/cos(theta) GeV; it diverges at low energy and should not be
            used near the horizon. Included for comparison.
 
-Muons are thrown on the surface of a box surrounding the detector, sampling
-    dN/dE dOmega dA  =  flux(E, theta) * cos(theta)
-by rejection. The charge ratio mu+/mu- is 1.27 (PDG).
+Muons are thrown on the surface of a box surrounding the detector. The
+direction is sampled by rejection from the flux times the area the box presents
+to it,
+    dN/dE dOmega  =  flux(E, theta) * A_proj(theta, phi),
+    A_proj = A_top cos(t) + sin(t) (A_0 |cos(p)| + A_1 |sin(p)|),
+and the entry point uniformly over that projected area, which gives the uniform
+flux field inside the box. The charge ratio mu+/mu- is 1.27 (PDG).
 
 Coordinates follow rene_veto.geo: **z is up**, x is the long axis, y is the
 remaining transverse direction. That is the convention the 2026 rene.geo was
@@ -161,25 +165,38 @@ def integral_flux(flux, emin, emax, nE=400, nC=200):
     return total
 
 
-def sample(flux, rng, emin, emax, fmax):
-    """Rejection-sample (E, cos theta) from flux * cos(theta)."""
+def sample(flux, rng, emin, emax, fmax, areas):
+    """Rejection-sample (E, cos theta, phi) of a muon entering the box.
+
+    The weight is the flux times the area the box presents to that direction,
+    not flux * cos(theta). The latter is the distribution through the lid
+    alone: used for the whole box it keeps the total rate but throws the muons
+    too close to the vertical, because the side faces add inclined ones.
+    """
+    a_top, a_0, a_1 = areas
     logr = math.log(emax / emin)
     while True:
         E = emin * math.exp(rng.random() * logr)
         ct = rng.random()
+        phi = rng.uniform(0.0, 2 * math.pi)
+        st = math.sqrt(1.0 - ct * ct)
+        proj = a_top * ct + st * (a_0 * abs(math.cos(phi)) + a_1 * abs(math.sin(phi)))
         # E in the weight undoes the log sampling in energy
-        w = flux(E, ct) * ct * E
+        w = flux(E, ct) * proj * E
         if rng.random() * fmax < w:
-            return E, ct
+            return E, ct, phi
 
 
-def find_fmax(flux, emin, emax, nE=600, nC=300):
+def find_fmax(flux, emin, emax, areas, nE=600, nC=300):
+    a_top, a_0, a_1 = areas
+    side = math.hypot(a_0, a_1)       # the most the side faces can present
     best = 0.0
     for i in range(nE):
         E = emin * (emax / emin) ** (i / (nE - 1))
-        for j in range(1, nC + 1):
+        for j in range(nC + 1):
             ct = j / nC
-            best = max(best, flux(E, ct) * ct * E)
+            st = math.sqrt(1.0 - ct * ct)
+            best = max(best, flux(E, ct) * (a_top * ct + st * side) * E)
     return best * 1.35        # headroom so rejection stays correct
 
 
@@ -260,17 +277,18 @@ def main():
     if a.stats:
         return
 
-    fmax = find_fmax(flux, a.emin, a.emax)
+    areas = (A_top, A_0, A_1)
+    fmax = find_fmax(flux, a.emin, a.emax, areas)
     frac_plus = CHARGE_RATIO / (1.0 + CHARGE_RATIO)
     out = sys.stdout.write
 
     for _ in range(a.nevents):
-        E, ct = sample(flux, rng, a.emin, a.emax, fmax)
+        E, ct, phi_az = sample(flux, rng, a.emin, a.emax, fmax, areas)
         st = math.sqrt(max(0.0, 1.0 - ct * ct))
-        phi_az = rng.uniform(0.0, 2 * math.pi)
         p = math.sqrt(max(E * E - MU_MASS * MU_MASS, 0.0))
 
-        # direction: downward along the up-axis, isotropic in azimuth
+        # direction: downward along the up-axis, azimuth as sampled (a box
+        # that is not square presents more area to some azimuths)
         d = [0.0, 0.0, 0.0]
         d[up] = -ct
         d[horiz[0]] = st * math.cos(phi_az)
