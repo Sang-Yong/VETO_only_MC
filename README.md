@@ -85,6 +85,31 @@ uproot, awkward, numpy, matplotlib이 필요하다. `<출력 폴더>/figures/sim
 
 오차는 통계 오차뿐이다. 광전자는 MC 진리값이고 전자회로 문턱, 이득, 시간 창은 들어 있지 않다. 율은 바닥·건물·받침대가 없는 열린 하늘을 가정한 값이다. 가운데 단 효율은 조건으로 쓰는 패널의 문턱에 따라 달라진다(A에서 N = 3이면 0.987, N ≥ 7이면 0.9998 이상).
 
+### PMT 광전자 히스토그램 직접 그리기
+
+PMT별 광전자 수는 트리 `output`의 `mcPMTNPE`에 있다. `mcPMTID`와 길이가 같은 벡터이고, 광전자를 1개 이상 낸 PMT만 담긴다.
+
+```bash
+source env.sh
+root -l 'test/draw_pmt_npe.C("run/prod/prod.root", "pmt_npe_all.png")'          # PMT 0-29
+root -l 'test/draw_pmt_npe.C("run/prod/prod.root", "pmt_npe_A.png", 0, 17)'     # Type A만
+root -l 'test/draw_pmt_npe.C("run/prod/prod.root", "pmt_npe_B.png", 18, 29)'    # Type B만
+```
+
+매크로는 PMT마다 한 칸씩 그려 PNG로 저장하고, PMT별 뮤온 수와 율, 평균을 찍는다. ROOT 프롬프트(`root -l run/prod/prod.root`)에서 한 줄씩 그릴 수도 있다.
+
+```cpp
+output->Draw("mcPMTNPE>>h0(100,0,500)", "mcPMTID==0")                       // PMT 하나
+output->Draw("mcPMTNPE>>h0c(100,0,500)", "mcPMTID==0 && mcPMTNPE>=10")      // 10 PE 이상만
+output->Draw("mcPMTNPE:mcPMTID>>h2(30,-0.5,29.5,200,0,2000)", "", "colz")   // 30개를 한눈에
+output->Draw("Sum$(mcPMTNPE*(mcPMTID==0||mcPMTID==1))>>hp(150,0,900)",
+  "Sum$(mcPMTNPE*(mcPMTID==0))>=10 && Sum$(mcPMTNPE*(mcPMTID==1))>=10")     // 패널 1의 두 PMT 합
+```
+
+- `mcPMTID`는 패널 k의 두 PMT가 2k−2, 2k−1이다. 0–17이 Type A(패널 1–9), 18–29가 Type B(패널 10–12가 B1의 상·중·하단, 13–15가 B2의 상·중·하단). A는 짝수 id가 +x 끝이고, B는 짝수 id가 A 쪽(+y) 끝이다. PMT 라벨은 `test/teststand_layout.json`의 `label`에 있다.
+- 0 PE는 히스토그램에 없다. 패널을 지나지 않은 뮤온이 낸 작은 신호(1~수 PE)도 들어 있어서, 평균은 위 표의 통과 뮤온 기준 값보다 낮게 나온다. PMT 0의 평균은 전체 102, 10 PE 이상 123, 통과 뮤온만 128이다.
+- ROOT를 열 때 나오는 `no StreamerInfo`, `version mismatch`, `RAT: Libraries loaded.`는 이 트리를 읽는 데 영향이 없다.
+
 ## 알아 둘 것
 
 - **`PMT_GAP`은 0.0이어야 한다.** 유리 앞면이 패널 면에 닿고, ratpac의 PMT 공기 외피가 패널 안으로 0.1 mm 겹친다. 빛은 그 겹침 덕분에 PMT로 들어간다. `cpnr/renesim` #122처럼 0.1 mm를 띄우면 광자가 패널에서 world로 나가면서 반사 포장 경계에 막혀, 이 ratpac 빌드에서는 PMT 30개의 광전자가 전부 0이 된다.
@@ -104,5 +129,6 @@ uproot, awkward, numpy, matplotlib이 필요하다. `<출력 폴더>/figures/sim
 | `test/run_teststand_mac.sh` | 생성, 병렬 실행, 병합, 라이브타임 기록 |
 | `mac/cosmic_teststand.mac.in` | 실행 매크로 틀 |
 | `test/analyze_teststand.py` | 뮤온 분석. 패널 통과율, PMT 광전자, 문턱 훑기, 동시 계수, 가운데 단 효율의 그림과 표 |
+| `test/draw_pmt_npe.C` | PMT별 광전자 수 히스토그램을 그리는 ROOT 매크로 |
 | `test/draw_geometry_compare.py` | 검출기 설치 배치와 스탠드 배치를 나란히 그리고 패널·PMT 대응표를 만든다. matplotlib과, 설치 배치를 읽을 renesim 체크아웃(`--before`, `f580e9a`)이 필요하다 |
 | `env.sh` | ratpac 환경과 `VETO_ONLY` 표를 찾게 하는 RATSHARE 오버레이 |
